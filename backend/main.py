@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.db.connection import init_db
-from backend.api import ingest, search, memories, history
+from backend.api import ingest, search, memories, history, graph
 
 
 @asynccontextmanager
@@ -39,6 +39,7 @@ app.include_router(ingest.router, tags=["Ingestion"])
 app.include_router(search.router, tags=["Retrieval"])
 app.include_router(memories.router, tags=["Memories"])
 app.include_router(history.router, tags=["History"])
+app.include_router(graph.router, tags=["Graph"])
 
 
 @app.get("/health")

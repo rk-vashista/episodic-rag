@@ -108,6 +108,64 @@ async def ingest_document(
 
     await db.commit()
 
+    # ── Build cross-document semantic relationships ────────────────────────────
+    # Compute the new document's average embedding (already in memory as floats).
+    avg_embedding = [
+        sum(col) / len(embeddings) for col in zip(*embeddings)
+    ]
+    embedding_literal = "'[" + ",".join(str(v) for v in avg_embedding) + "]'::vector"
+
+    # Find the top similar chunks from OTHER documents.
+    cross_sql = f"""
+        SELECT
+            id::text,
+            document_id,
+            1 - (embedding <=> {embedding_literal}) AS similarity
+        FROM memories
+        WHERE document_id != :doc_id
+          AND 1 - (embedding <=> {embedding_literal}) >= 0.65
+        ORDER BY embedding <=> {embedding_literal}
+        LIMIT 50
+    """
+    cross_result = await db.execute(text(cross_sql), {"doc_id": document_id})
+    cross_rows = cross_result.mappings().all()
+
+    # Group by other document, keep the highest-similarity chunk per doc.
+    best_per_doc: dict[str, dict] = {}
+    for row in cross_rows:
+        other_doc = row["document_id"]
+        if other_doc not in best_per_doc or row["similarity"] > best_per_doc[other_doc]["similarity"]:
+            best_per_doc[other_doc] = {"chunk_id": row["id"], "similarity": float(row["similarity"])}
+
+    # Pick this document's representative chunk (closest to avg embedding).
+    rep_sql = f"""
+        SELECT id::text
+        FROM memories
+        WHERE document_id = :doc_id
+        ORDER BY embedding <=> {embedding_literal}
+        LIMIT 1
+    """
+    rep_result = await db.execute(text(rep_sql), {"doc_id": document_id})
+    rep_row = rep_result.mappings().first()
+    rep_chunk_id = rep_row["id"] if rep_row else memory_ids[0]
+
+    for other_doc_data in best_per_doc.values():
+        await db.execute(
+            text("""
+                INSERT INTO relationships
+                    (source_id, target_id, relationship_type, similarity_score)
+                VALUES
+                    (:src, :tgt, 'semantic', :score)
+            """),
+            {
+                "src": rep_chunk_id,
+                "tgt": other_doc_data["chunk_id"],
+                "score": other_doc_data["similarity"],
+            },
+        )
+
+    await db.commit()
+
     return IngestResponse(
         document_id=document_id,
         filename=file.filename,
