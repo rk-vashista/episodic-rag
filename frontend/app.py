@@ -228,17 +228,14 @@ hr { border-color: var(--border) !important; }
 
 # ── Sidebar ───────────────────────────────────────────────────────────────────
 with st.sidebar:
-    st.markdown("""
-    <div style="padding: 8px 0 20px;">
-        <div style="font-size:26px; font-weight:700; background: linear-gradient(135deg, #7c6af5, #50e3c2);
-             -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
-            🧠 EpisodicRAG
-        </div>
-        <div style="font-size:11px; color:#565870; margin-top:4px; letter-spacing:1px;">
-            TEMPORAL SEMANTIC MEMORY
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown(
+        '<div style="padding:8px 0 20px;">'
+        '<div style="font-size:26px;font-weight:700;background:linear-gradient(135deg,#7c6af5,#50e3c2);'
+        '-webkit-background-clip:text;-webkit-text-fill-color:transparent;">🧠 EpisodicRAG</div>'
+        '<div style="font-size:11px;color:#565870;margin-top:4px;letter-spacing:1px;">TEMPORAL SEMANTIC MEMORY</div>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
 
     page = st.radio(
         "Navigate",
@@ -262,19 +259,19 @@ with st.sidebar:
         if docs_r.status_code == 200:
             _docs = docs_r.json()
             _total_chunks = sum(d["chunk_count"] for d in _docs)
-            st.markdown(f"""
-            <div style="background:#13161e; border:1px solid #2a2d3e; border-radius:8px; padding:12px; margin:8px 0;">
-                <div style="font-size:10px; color:#565870; letter-spacing:1px; text-transform:uppercase; margin-bottom:8px;">Knowledge Base</div>
-                <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-                    <span style="color:#8b8fa8; font-size:12px;">Documents</span>
-                    <span style="color:#7c6af5; font-weight:700; font-size:13px;">{len(_docs)}</span>
-                </div>
-                <div style="display:flex; justify-content:space-between;">
-                    <span style="color:#8b8fa8; font-size:12px;">Memory chunks</span>
-                    <span style="color:#50e3c2; font-weight:700; font-size:13px;">{_total_chunks:,}</span>
-                </div>
-            </div>
-            """, unsafe_allow_html=True)
+            st.markdown(
+                f'<div style="background:#13161e;border:1px solid #2a2d3e;border-radius:8px;padding:12px;margin:8px 0;">'
+                f'<div style="font-size:10px;color:#565870;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;">Knowledge Base</div>'
+                f'<div style="display:flex;justify-content:space-between;margin-bottom:4px;">'
+                f'<span style="color:#8b8fa8;font-size:12px;">Documents</span>'
+                f'<span style="color:#7c6af5;font-weight:700;font-size:13px;">{len(_docs)}</span>'
+                f'</div>'
+                f'<div style="display:flex;justify-content:space-between;">'
+                f'<span style="color:#8b8fa8;font-size:12px;">Memory chunks</span>'
+                f'<span style="color:#50e3c2;font-weight:700;font-size:13px;">{_total_chunks:,}</span>'
+                f'</div></div>',
+                unsafe_allow_html=True,
+            )
     except Exception:
         pass
 
@@ -284,12 +281,11 @@ with st.sidebar:
         if hist_r.status_code == 200:
             _hist = hist_r.json()
             if _hist:
-                st.markdown("""
-                <div style="font-size:10px; color:#565870; letter-spacing:1px; text-transform:uppercase;
-                            margin: 12px 0 6px; padding-top:8px; border-top:1px solid #2a2d3e;">
-                    Recent Searches
-                </div>
-                """, unsafe_allow_html=True)
+                st.markdown(
+                    '<div style="font-size:10px;color:#565870;letter-spacing:1px;text-transform:uppercase;'
+                    'margin:12px 0 6px;padding-top:8px;border-top:1px solid #2a2d3e;">Recent Searches</div>',
+                    unsafe_allow_html=True,
+                )
                 for h in _hist:
                     q = h["query"]
                     label = q if len(q) <= 28 else q[:26] + "…"
@@ -303,12 +299,12 @@ with st.sidebar:
     except Exception:
         pass
 
-    st.markdown("""
-    <div style="font-size:10px; color:#565870; margin-top:16px; padding-top:8px;
-                border-top:1px solid #1e2130; letter-spacing:0.5px;">
-        Backend: <code style="color:#7c6af5;">localhost:8000</code>
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown(
+        '<div style="font-size:10px;color:#565870;margin-top:16px;padding-top:8px;'
+        'border-top:1px solid #1e2130;letter-spacing:0.5px;">'
+        'Backend: <code style="color:#7c6af5;">localhost:8000</code></div>',
+        unsafe_allow_html=True,
+    )
 
 
 # ── Page Routing ──────────────────────────────────────────────────────────────

@@ -7,13 +7,14 @@ import streamlit as st
 
 
 def render(api_url: str):
-    st.markdown("""
-    <div class="hero">
-        <h1>📤 Upload Research Documents</h1>
-        <p>Upload PDFs, text files, or Markdown notes to index them<br>
-        into your episodic semantic memory.</p>
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown(
+        '<div class="hero">'
+        '<h1>📤 Upload Research Documents</h1>'
+        '<p>Upload PDFs, text files, or Markdown notes to index them<br>'
+        'into your episodic semantic memory.</p>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
 
     # ── Upload Zone ───────────────────────────────────────────────────────────
     uploaded_files = st.file_uploader(

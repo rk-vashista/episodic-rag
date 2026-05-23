@@ -3,6 +3,7 @@ Memory Browser — Obsidian-style knowledge timeline.
 Documents are grouped by recency; query history shows the research journey.
 """
 
+import html as _html
 from datetime import datetime, timezone
 
 import httpx
@@ -52,12 +53,13 @@ def _time_bucket(dt_str: str) -> str:
 
 
 def render(api_url: str):
-    st.markdown("""
-    <div class="hero">
-        <h1>🗂️ Knowledge Base</h1>
-        <p>Your indexed research memories — organized by time, connected by meaning.</p>
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown(
+        '<div class="hero">'
+        '<h1>🗂️ Knowledge Base</h1>'
+        '<p>Your indexed research memories — organized by time, connected by meaning.</p>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
 
     # ── Load documents ────────────────────────────────────────────────────────
     try:
@@ -105,12 +107,11 @@ def render(api_url: str):
             continue
         bucket_docs = buckets[bucket_name]
 
-        st.markdown(f"""
-        <div style="font-size:11px; font-weight:700; color:#7c6af5; letter-spacing:1.5px;
-                    text-transform:uppercase; margin: 20px 0 10px; padding-left:4px;">
-            ⏱ {bucket_name}
-        </div>
-        """, unsafe_allow_html=True)
+        st.markdown(
+            f'<div style="font-size:11px;font-weight:700;color:#7c6af5;letter-spacing:1.5px;'
+            f'text-transform:uppercase;margin:20px 0 10px;padding-left:4px;">⏱ {bucket_name}</div>',
+            unsafe_allow_html=True,
+        )
 
         for doc in bucket_docs:
             fname = doc.get("filename") or "Untitled"
@@ -138,14 +139,14 @@ def render(api_url: str):
 
                 for mem in memories:
                     chunk_rel = _relative_time(mem["created_at"])
+                    content = _html.escape(mem["content"])
                     st.markdown(
                         f'<div class="memory-card" style="padding:12px 16px;">'
-                        f'<div style="display:flex; justify-content:space-between; margin-bottom:6px;">'
-                        f'<span style="color:#7c6af5; font-size:11px; font-family:JetBrains Mono,monospace;">'
-                        f'chunk #{mem["chunk_index"]}</span>'
-                        f'<span style="color:#565870; font-size:11px;">{chunk_rel}</span>'
+                        f'<div style="display:flex;justify-content:space-between;margin-bottom:6px;">'
+                        f'<span style="color:#7c6af5;font-size:11px;font-family:JetBrains Mono,monospace;">chunk #{mem["chunk_index"]}</span>'
+                        f'<span style="color:#565870;font-size:11px;">{chunk_rel}</span>'
                         f'</div>'
-                        f'<div style="color:#c8cce8; font-size:13px; line-height:1.6;">{mem["content"]}</div>'
+                        f'<div style="color:#c8cce8;font-size:13px;line-height:1.6;">{content}</div>'
                         f'</div>',
                         unsafe_allow_html=True,
                     )
@@ -174,12 +175,11 @@ def render(api_url: str):
             for bucket_name in bucket_order:
                 if bucket_name not in hist_buckets:
                     continue
-                st.markdown(f"""
-                <div style="font-size:10px; font-weight:700; color:#565870; letter-spacing:1.5px;
-                            text-transform:uppercase; margin: 16px 0 8px; padding-left:4px;">
-                    {bucket_name}
-                </div>
-                """, unsafe_allow_html=True)
+                st.markdown(
+                    f'<div style="font-size:10px;font-weight:700;color:#565870;letter-spacing:1.5px;'
+                    f'text-transform:uppercase;margin:16px 0 8px;padding-left:4px;">{bucket_name}</div>',
+                    unsafe_allow_html=True,
+                )
 
                 for item in hist_buckets[bucket_name]:
                     rel = _relative_time(item["created_at"])

@@ -2,6 +2,7 @@
 Search page — episodic retrieval with Memory Echo and score breakdown.
 """
 
+import html as _html
 from datetime import datetime, timezone
 
 import httpx
@@ -40,46 +41,46 @@ def _keyword_overlap(q1: str, q2: str) -> int:
     return len(w1 & w2)
 
 
-def _score_bar(label: str, value: float, bar_class: str):
+def _score_bar_html(label: str, value: float, bar_class: str) -> str:
     pct = int(value * 100)
-    st.markdown(f"""
-    <div class="score-bar-wrap">
-        <span class="score-label">{label}</span>
-        <span class="score-track">
-            <div class="{bar_class}" style="width:{pct}%"></div>
-        </span>
-        <span class="score-val">{value:.3f}</span>
-    </div>
-    """, unsafe_allow_html=True)
+    return (
+        f'<div class="score-bar-wrap">'
+        f'<span class="score-label">{label}</span>'
+        f'<span class="score-track"><div class="{bar_class}" style="width:{pct}%"></div></span>'
+        f'<span class="score-val">{value:.3f}</span>'
+        f'</div>'
+    )
 
 
 def _render_memory_card(result: dict, index: int, is_related: bool = False):
     scores = result["scores"]
-    doc_name = result.get("filename") or result.get("document_id", "")[:12]
+    doc_name = _html.escape(result.get("filename") or result.get("document_id", "")[:12])
     rel_time = _relative_time(result.get("created_at", ""))
-
+    # Escape content — PDFs often contain raw < > characters that break HTML structure
+    content = _html.escape(result["content"])
     related_tag = '<span class="related-tag">↗ RELATED MEMORY</span>' if is_related else ""
 
-    st.markdown(f"""
-    <div class="memory-card">
-        {related_tag}
-        <div style="margin-bottom:12px;">
-            <span class="badge badge-doc">📄 {doc_name}</span>
-            <span class="badge badge-date">🕐 {rel_time}</span>
-            <span class="badge badge-score">⚡ {scores['final']:.3f}</span>
-            <span style="font-size:11px; color:#565870; float:right;">chunk #{result['chunk_index']}</span>
-        </div>
-        <div style="font-size:14px; color:#c8cce8; line-height:1.7; margin-bottom:16px;">
-            {result['content']}
-        </div>
-    """, unsafe_allow_html=True)
+    bars = (
+        _score_bar_html("Semantic",   scores["semantic"],   "score-fill-semantic")
+        + _score_bar_html("Temporal",   scores["temporal"],   "score-fill-temporal")
+        + _score_bar_html("Continuity", scores["continuity"], "score-fill-continuity")
+        + _score_bar_html("Final",      scores["final"],      "score-fill-final")
+    )
 
-    _score_bar("Semantic", scores["semantic"], "score-fill-semantic")
-    _score_bar("Temporal", scores["temporal"], "score-fill-temporal")
-    _score_bar("Continuity", scores["continuity"], "score-fill-continuity")
-    _score_bar("Final", scores["final"], "score-fill-final")
-
-    st.markdown("</div>", unsafe_allow_html=True)
+    card_html = (
+        f'<div class="memory-card">'
+        f'{related_tag}'
+        f'<div style="margin-bottom:12px;">'
+        f'<span class="badge badge-doc">📄 {doc_name}</span>'
+        f'<span class="badge badge-date">🕐 {rel_time}</span>'
+        f'<span class="badge badge-score">⚡ {scores["final"]:.3f}</span>'
+        f'<span style="font-size:11px;color:#565870;float:right;">chunk #{result["chunk_index"]}</span>'
+        f'</div>'
+        f'<div style="font-size:14px;color:#c8cce8;line-height:1.7;margin-bottom:16px;">{content}</div>'
+        f'{bars}'
+        f'</div>'
+    )
+    st.markdown(card_html, unsafe_allow_html=True)
 
 
 def _render_memory_echo(query: str, api_url: str):
@@ -104,39 +105,33 @@ def _render_memory_echo(query: str, api_url: str):
         return
 
     echo_rows = "".join(
-        f"""<div style="display:flex; justify-content:space-between; align-items:center;
-                padding:10px 0; border-bottom:1px solid #1e2130;">
-            <div>
-                <span style="color:#c8cce8; font-size:13px;">💬 {h['query']}</span>
-            </div>
-            <div style="text-align:right; white-space:nowrap; margin-left:16px;">
-                <span style="color:#50e3c2; font-size:11px;">{_relative_time(h['created_at'])}</span>
-                <span style="color:#565870; font-size:11px; margin-left:8px;">{h['result_count']} results</span>
-            </div>
-        </div>"""
+        f'<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #1e2130;">'
+        f'<span style="color:#c8cce8;font-size:13px;">💬 {h["query"]}</span>'
+        f'<div style="text-align:right;white-space:nowrap;margin-left:16px;">'
+        f'<span style="color:#50e3c2;font-size:11px;">{_relative_time(h["created_at"])}</span>'
+        f'<span style="color:#565870;font-size:11px;margin-left:8px;">{h["result_count"]} results</span>'
+        f'</div></div>'
         for h in echoes
     )
 
-    st.markdown(f"""
-    <div style="background: linear-gradient(135deg, #0f1a1a, #121e2a);
-                border: 1px solid #1e3d36; border-radius: 12px; padding: 20px; margin: 16px 0;">
-        <div style="font-size:12px; font-weight:700; color:#50e3c2; letter-spacing:1.5px;
-                    text-transform:uppercase; margin-bottom:12px;">
-            🔮 Memory Echo — You've explored this before
-        </div>
-        {echo_rows}
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown(
+        f'<div style="background:linear-gradient(135deg,#0f1a1a,#121e2a);border:1px solid #1e3d36;border-radius:12px;padding:20px;margin:16px 0;">'
+        f'<div style="font-size:12px;font-weight:700;color:#50e3c2;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:12px;">🔮 Memory Echo — You\'ve explored this before</div>'
+        f'{echo_rows}'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
 
 
 def render(api_url: str):
-    st.markdown("""
-    <div class="hero">
-        <h1>🧠 Episodic Memory Search</h1>
-        <p>Search across your research knowledge using semantic similarity,<br>
-        temporal relevance, and contextual continuity.</p>
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown(
+        '<div class="hero">'
+        '<h1>🧠 Episodic Memory Search</h1>'
+        '<p>Search across your research knowledge using semantic similarity,<br>'
+        'temporal relevance, and contextual continuity.</p>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
 
     # ── Query Input ───────────────────────────────────────────────────────────
     query = st.text_area(
